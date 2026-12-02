@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""Recording pill for Yue, anchored to the window that was focused at press.
+
+Sits just above that window's bottom edge, the way Superwhisper's pill does,
+with its own amber waveform so the two are easy to tell apart. Hyprland does
+not give it keyboard focus. Remove the phase file, or send SIGTERM, to close it.
+"""
+
+import array
+import math
+import os
+import sys
+import time
+
+# PyGObject loads libwayland before the layer-shell bindings, and the layer
+# surface then fails to initialize. Preload the library and start again.
+if os.environ.get("YUE_LAYER") != "1":
+    os.environ["YUE_LAYER"] = "1"
+    lib = "/usr/lib/libgtk4-layer-shell.so"
+    preload = os.environ.get("LD_PRELOAD", "")
+    os.environ["LD_PRELOAD"] = lib if not preload else f"{lib}:{preload}"
+    os.execv(sys.executable, [sys.executable, __file__, *sys.argv[1:]])
+
+import cairo
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gtk4LayerShell", "1.0")
+from gi.repository import GLib, Gtk, Gtk4LayerShell, Gdk
+
+STATE = os.environ.get(
+    "YUE_STATE",
+    os.environ.get(
+        "KOELONY_STATE",
+        os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "yue"),
+    ),
+)
+PHASE = os.path.join(STATE, "phase")
+FOCUS = os.path.join(STATE, "focus")
+WAV = os.path.join(STATE, "rec.wav")
+NAMESPACE = "yue-indicator"
+
+BARS = 9
+BAR_MAX = 18
+
+
+def read_text(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read().strip()
+    except OSError:
+        return ""
+
+
+def hypr_json(args):
+    import json
+    import subprocess
+
+    try:
+        out = subprocess.check_output(["hyprctl", *args], stderr=subprocess.DEVNULL, timeout=1)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    try:
+        return json.loads(out)
+    except ValueError:
+        return None
+
+
+def audio_level(path):
+    try:
+        size = os.path.getsize(path)
+    except OSError:
+        return 0.0
+    start = 44
+    if size <= start + 2:
+        return 0.0
+    nbytes = 1600 * 2
+    try:
+        with open(path, "rb") as handle:
+            handle.seek(max(start, size - nbytes))
+            raw = handle.read(nbytes)
+    except OSError:
+        return 0.0
+    raw = raw[: len(raw) // 2 * 2]
+    if len(raw) < 2:
+        return 0.0
+    samples = array.array("h")
+    samples.frombytes(raw)
+    if sys.byteorder != "little":
+        samples.byteswap()
+    energy = sum(sample * sample for sample in samples) / len(samples)
+    return min(1.0, math.sqrt(energy) / 32768 * 5)
+
+
+def window_box(address):
+    clients = hypr_json(["clients", "-j"])
+    chosen = None
+    if isinstance(clients, list):
+        if address:
+            chosen = next((c for c in clients if c.get("address") == address), None)
+        if chosen is None:
+            active = hypr_json(["activewindow", "-j"])
+            if isinstance(active, dict):
+                chosen = next((c for c in clients if c.get("address") == active.get("address")), active)
+    if not isinstance(chosen, dict):
+        return None
+    at = chosen.get("at") or [0, 0]
+    size = chosen.get("size") or [0, 0]
+    if len(at) < 2 or len(size) < 2 or size[0] < 20 or size[1] < 20:
+        return None
+    return int(at[0]), int(at[1]), int(size[0]), int(size[1])
+
+
+def monitor_for(box, monitors):
+    x, y, w, h = box
+    cx, cy = x + w / 2, y + h / 2
+    for mon in monitors:
+        if mon["x"] <= cx < mon["x"] + mon["width"] and mon["y"] <= cy < mon["y"] + mon["height"]:
+            return mon
+    return monitors[0] if monitors else None
+
+
+def layout_monitor(raw):
+    """hyprctl window coordinates are in layout pixels. Monitor width and
+    height are the mode size, so a scale of 2 makes the layout half as big.
+    `reserved` is left, top, right, bottom. Layer-shell margins start inside
+    that, below the bar."""
+    scale = float(raw.get("scale") or 1) or 1
+    reserved = raw.get("reserved") or [0, 0, 0, 0]
+    while len(reserved) < 4:
+        reserved.append(0)
+    return {
+        "name": raw.get("name") or "",
+        "x": int(raw["x"]),
+        "y": int(raw["y"]),
+        "width": int(round(int(raw.get("width") or 0) / scale)),
+        "height": int(round(int(raw.get("height") or 0) / scale)),
+        "reserved": [int(reserved[0]), int(reserved[1]), int(reserved[2]), int(reserved[3])],
+    }
+
+
+class Indicator(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="com.koelony.Indicator")
+        self.win = None
+        self.bars = []
+        self.label = None
+        self.started = time.monotonic()
+        self.level = 0.0
+        self.mode = "recording"
+        self.gdk_monitors = {}
+
+    def do_activate(self):
+        if self.win is not None:
+            return
+        screen = Gdk.Display.get_default()
+        provider = Gtk.CssProvider()
+        provider.load_from_string(
+            """
+            window { background: transparent; }
+            .pill {
+              background: rgba(28, 22, 16, 0.94);
+              border: 1px solid rgba(255, 176, 64, 0.9);
+              border-radius: 22px;
+              padding: 8px 16px 8px 14px;
+            }
+            .caption {
+              color: #ffe7c2;
+              font-family: "Noto Sans CJK TC";
+              font-size: 14px;
+              font-weight: 600;
+            }
+            .wave {
+              background: #ffb040;
+              border-radius: 2px;
+              min-width: 4px;
+            }
+            .pill.working .wave { background: rgba(255, 176, 64, 0.45); }
+            """
+        )
+        Gtk.StyleContext.add_provider_for_display(
+            screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+
+        self.win = Gtk.Window(application=self)
+        self.win.set_decorated(False)
+        self.win.add_css_class("background")
+        Gtk4LayerShell.init_for_window(self.win)
+        Gtk4LayerShell.set_layer(self.win, Gtk4LayerShell.Layer.OVERLAY)
+        Gtk4LayerShell.set_namespace(self.win, NAMESPACE)
+        Gtk4LayerShell.set_keyboard_mode(self.win, Gtk4LayerShell.KeyboardMode.NONE)
+        Gtk4LayerShell.set_exclusive_zone(self.win, 0)
+        for edge in (Gtk4LayerShell.Edge.TOP, Gtk4LayerShell.Edge.LEFT):
+            Gtk4LayerShell.set_anchor(self.win, edge, True)
+        for edge in (Gtk4LayerShell.Edge.RIGHT, Gtk4LayerShell.Edge.BOTTOM):
+            Gtk4LayerShell.set_anchor(self.win, edge, False)
+
+        pill = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        pill.add_css_class("pill")
+        pill.set_valign(Gtk.Align.CENTER)
+        self.label = Gtk.Label(label="粵語")
+        self.label.add_css_class("caption")
+        waves = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=3)
+        waves.set_valign(Gtk.Align.END)
+        waves.set_size_request(-1, BAR_MAX + 4)
+        for _ in range(BARS):
+            bar = Gtk.Box()
+            bar.add_css_class("wave")
+            bar.set_size_request(4, 4)
+            bar.set_valign(Gtk.Align.END)
+            waves.append(bar)
+            self.bars.append(bar)
+        pill.append(self.label)
+        pill.append(waves)
+        self.win.set_child(pill)
+        self.win.connect("realize", self._pass_clicks)
+        self._cache_monitors()
+        self.win.present()
+        GLib.timeout_add(50, self._tick)
+
+    def _cache_monitors(self):
+        display = Gdk.Display.get_default()
+        models = display.get_monitors()
+        self.gdk_monitors = {}
+        for index in range(models.get_n_items()):
+            mon = models.get_item(index)
+            name = mon.get_connector()
+            if name:
+                self.gdk_monitors[name] = mon
+
+    def _pass_clicks(self, *_args):
+        def clear():
+            surface = self.win.get_surface()
+            if surface is None:
+                return False
+            try:
+                surface.set_input_region(cairo.Region())
+            except Exception as error:
+                print(f"input region: {error}", file=sys.stderr, flush=True)
+            return False
+
+        GLib.idle_add(clear)
+
+    def _place(self):
+        monitors = hypr_json(["monitors", "-j"]) or []
+        usable = [layout_monitor(mon) for mon in monitors if isinstance(mon, dict) and "x" in mon]
+        box = window_box(read_text(FOCUS))
+        if box is None or not usable:
+            return
+        mon = monitor_for(box, usable)
+        if mon is None or mon["width"] < 40:
+            return
+        gdk = self.gdk_monitors.get(mon["name"])
+        if gdk is not None:
+            Gtk4LayerShell.set_monitor(self.win, gdk)
+        pill_w = self.win.get_width() or 168
+        pill_h = self.win.get_height() or 44
+        inset_l, inset_t, inset_r, inset_b = mon["reserved"]
+        x, y, w, h = box
+        left = int(x + w / 2 - pill_w / 2 - mon["x"] - inset_l)
+        top = int(y + h - 16 - pill_h - mon["y"] - inset_t)
+        usable_w = mon["width"] - inset_l - inset_r
+        usable_h = mon["height"] - inset_t - inset_b
+        left = max(8, min(left, usable_w - pill_w - 8))
+        top = max(8, min(top, usable_h - pill_h - 8))
+        Gtk4LayerShell.set_margin(self.win, Gtk4LayerShell.Edge.LEFT, left)
+        Gtk4LayerShell.set_margin(self.win, Gtk4LayerShell.Edge.TOP, top)
+
+    def _tick(self):
+        phase = read_text(PHASE)
+        if not phase:
+            if time.monotonic() - self.started > 0.4:
+                self.quit()
+                return False
+            return True
+        if phase != self.mode:
+            self.mode = phase
+            self.label.set_label("轉緊字" if phase == "transcribing" else "粵語")
+            pill = self.label.get_parent()
+            if phase == "transcribing":
+                pill.add_css_class("working")
+            else:
+                pill.remove_css_class("working")
+        if self.mode == "recording":
+            self.level = audio_level(WAV)
+        else:
+            self.level = 0.22
+        now = time.monotonic()
+        for index, bar in enumerate(self.bars):
+            shape = 0.45 + 0.55 * abs(math.sin(now * 7 + index * 0.7))
+            amp = 0.18 if self.mode == "transcribing" else max(0.16, self.level)
+            height = 4 + int(shape * amp * BAR_MAX)
+            bar.set_size_request(4, height)
+        if int(now * 20) % 4 == 0:
+            self._place()
+        return True
+
+
+def main():
+    Indicator().run(None)
+
+
+if __name__ == "__main__":
+    main()

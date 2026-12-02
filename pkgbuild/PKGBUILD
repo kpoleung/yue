@@ -1,0 +1,26 @@
+pkgname=yue
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Hold Left Alt to type Cantonese into the focused window'
+arch=('x86_64' 'aarch64')
+license=('MIT')
+depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'xdg-desktop-portal' 'ffmpeg' 'curl' 'python' 'gtk4' 'gtk4-layer-shell' 'wl-clipboard' 'wtype' 'pipewire')
+makedepends=('gcc' 'make' 'qt6-tools')
+source=()
+sha256sums=()
+
+build() {
+  cd "$startdir/.."
+  ./bin/build
+}
+
+package() {
+  cd "$startdir/.."
+  install -Dm755 build/yue "$pkgdir/usr/bin/yue"
+  install -Dm755 share/indicator "$pkgdir/usr/lib/yue/indicator"
+  install -Dm755 share/fetch-model "$pkgdir/usr/lib/yue/fetch-model"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 "$startdir/yue.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/yue.svg"
+  install -Dm644 "$startdir/yue.desktop" "$pkgdir/usr/share/applications/yue.desktop"
+  install -Dm644 share/hypr.lua "$pkgdir/usr/share/yue/hypr.lua"
+}

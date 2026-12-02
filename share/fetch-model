@@ -1,0 +1,43 @@
+#!/bin/sh
+# Download the Cantonese ASR weights and a Vulkan llama.cpp that can serve them.
+# Weights are Apache-2.0 from Koelony. They are not part of this git repo.
+set -eu
+
+ROOT="${YUE_ROOT:-${KOELONY_ROOT:-${XDG_DATA_HOME:-$HOME/.local/share}/koelony}}"
+if [ ! -d "$ROOT/models" ] && [ -d "${XDG_DATA_HOME:-$HOME/.local/share}/koelony/models" ]; then
+  ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/koelony"
+fi
+MODEL_DIR="$ROOT/models"
+LLAMA_DIR="$ROOT/llama.cpp"
+mkdir -p "$MODEL_DIR" "$LLAMA_DIR"
+
+base="https://huggingface.co/koelony/Qwen3-ASR-1.7B-Cantonese-HK-GGUF/resolve/main"
+fetch() {
+  url="$1"
+  dest="$2"
+  if [ -s "$dest" ]; then
+    echo "have $dest"
+    return 0
+  fi
+  echo "fetch $dest"
+  curl -fL --retry 3 -o "$dest.partial" "$url"
+  mv "$dest.partial" "$dest"
+}
+
+fetch "$base/Qwen3-ASR-1.7B-Cantonese-HK.Q4_K_M.gguf" "$MODEL_DIR/Qwen3-ASR-1.7B-Cantonese-HK.Q4_K_M.gguf"
+fetch "$base/Qwen3-ASR-1.7B-Cantonese-HK.mmproj-Q8_0.gguf" "$MODEL_DIR/Qwen3-ASR-1.7B-Cantonese-HK.mmproj-Q8_0.gguf"
+
+if [ ! -x "$LLAMA_DIR/llama-server" ]; then
+  case "$(uname -m)" in
+    aarch64|arm64) asset="llama-b12921-bin-ubuntu-vulkan-arm64.tar.gz" ;;
+    x86_64) asset="llama-b12921-bin-ubuntu-vulkan-x64.tar.gz" ;;
+    *) echo "no llama.cpp build recorded for $(uname -m)" >&2; exit 1 ;;
+  esac
+  tmp="$(mktemp -d)"
+  curl -fL --retry 3 -o "$tmp/llama.tar.gz" \
+    "https://github.com/ggml-org/llama.cpp/releases/download/b12921/$asset"
+  tar -xzf "$tmp/llama.tar.gz" -C "$LLAMA_DIR" --strip-components=0
+  rm -rf "$tmp"
+fi
+
+echo "ready in $ROOT"

@@ -1,0 +1,17 @@
+{
+  "Hold Left Alt and speak. Let go to type into the focused window.": "按住左 Alt 說話，放開後把文字打進目前的視窗。",
+  "Model": "模型",
+  "Running": "運行中",
+  "Loading": "載入中",
+  "Stopped": "已停止",
+  "Model files are missing.": "找不到模型檔。",
+  "Last transcript": "最近一句",
+  "Nothing yet": "還沒有",
+  "Unload model": "卸載模型",
+  "Load model": "載入模型",
+  "Shortcuts": "快捷鍵",
+  "Space — Load or unload the model": "空白鍵 — 載入或卸載模型",
+  "? — Show shortcuts": "? — 顯示快捷鍵",
+  "Q — Quit": "Q — 結束",
+  "Left Alt — Speak, then let go": "左 Alt — 按住說話，放開打字"
+}

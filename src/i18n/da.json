@@ -1,0 +1,17 @@
+{
+  "Hold Left Alt and speak. Let go to type into the focused window.": "Hold venstre Alt nede og tal. Slip for at skrive i det fokuserede vindue.",
+  "Model": "Model",
+  "Running": "Kører",
+  "Loading": "Indlæser",
+  "Stopped": "Stoppet",
+  "Model files are missing.": "Modelfiler mangler.",
+  "Last transcript": "Seneste transskription",
+  "Nothing yet": "Intet endnu",
+  "Unload model": "Fjern model",
+  "Load model": "Indlæs model",
+  "Shortcuts": "Genveje",
+  "Space — Load or unload the model": "Mellemrum — Indlæs eller fjern modellen",
+  "? — Show shortcuts": "? — Vis genveje",
+  "Q — Quit": "Q — Afslut",
+  "Left Alt — Speak, then let go": "Venstre Alt — Tal, og slip"
+}
