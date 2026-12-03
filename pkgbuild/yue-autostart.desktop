@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Yue
+Comment=Cantonese dictation
+Exec=yue open --background
+Icon=yue
+X-GNOME-Autostart-enabled=true
+NoDisplay=true

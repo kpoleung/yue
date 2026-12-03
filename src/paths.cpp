@@ -32,6 +32,27 @@ QString YuePaths::stateDir() {
     return xdg("XDG_STATE_HOME", "/.local/state") + "/yue";
 }
 
+QString YuePaths::configDir() {
+    const QString override = qEnvironmentVariable("YUE_CONFIG");
+    if (!override.isEmpty())
+        return override;
+    return xdg("XDG_CONFIG_HOME", "/.config") + "/yue";
+}
+
+QString YuePaths::cacheDir() {
+    const QString override = qEnvironmentVariable("YUE_CACHE");
+    if (!override.isEmpty())
+        return override;
+    return xdg("XDG_CACHE_HOME", "/.cache") + "/yue/clips";
+}
+
+QString YuePaths::libraryDir() {
+    const QString override = qEnvironmentVariable("YUE_LIBRARY");
+    if (!override.isEmpty())
+        return override;
+    return xdg("XDG_STATE_HOME", "/.local/state") + "/yue";
+}
+
 QString YuePaths::dataDir() {
     const QString override = qEnvironmentVariable("YUE_ROOT");
     if (!override.isEmpty())

@@ -6,7 +6,20 @@
 
 pcall(function() hl.unbind("SUPER + H") end)
 
-local KEY_LEFTALT = 64 -- evdev KEY_LEFTALT 56 + 8
+-- The dashboard writes this file. Default is Left Alt (evdev 56 + 8).
+-- Right Alt, Shift, and Super are refused here as well as in the app.
+local function yue_hotkey()
+  local home = os.getenv("HOME") or ""
+  local f = io.open(home .. "/.config/yue/hotkey", "r")
+  if not f then return 64 end
+  local n = tonumber(f:read("*n"))
+  f:close()
+  if type(n) ~= "number" then return 64 end
+  n = math.floor(n)
+  local ok = n == 64 or n == 37 or n == 105 or n == 66 or (n >= 67 and n <= 76) or n == 95 or n == 96
+  if not ok then return 64 end
+  return n
+end
 
 local alt = rawget(_G, "__yue_alt_state")
 if not alt then
@@ -35,9 +48,11 @@ end
 
 pcall(function()
   hl.on("input.keyboard.key", function(keycode, _, key_state)
+    local hotkey = alt.key or yue_hotkey()
     if key_state == 1 then
-      if keycode == KEY_LEFTALT then
+      if keycode == hotkey then
         if not alt.down_at then
+          alt.key = hotkey
           alt.down_at = true
           alt.other = next(alt.down) ~= nil
           alt.started = false
@@ -58,13 +73,14 @@ pcall(function()
           end
         end
       end
-    elseif keycode == KEY_LEFTALT then
+    elseif keycode == hotkey then
       local down_at = alt.down_at
       local other = alt.other
       local started = alt.started
       alt.down_at = nil
       alt.other = false
       alt.started = false
+      alt.key = nil
       if down_at and started and not other then
         hl.exec_cmd("yue release")
       end

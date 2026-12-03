@@ -7,6 +7,9 @@
 class YuePaths {
 public:
     static QString stateDir();
+    static QString configDir();
+    static QString cacheDir();
+    static QString libraryDir();
     static QString dataDir();
     static QString model();
     static QString mmproj();

@@ -1,6 +1,11 @@
 #include "backend.h"
 
 #include "dictation.h"
+#include "library.h"
+#include "paths.h"
+
+#include <QProcess>
+#include <QtGlobal>
 
 Backend::Backend(QObject *parent) : QObject(parent) {
     connect(&m_timer, &QTimer::timeout, this, &Backend::refresh);
@@ -20,11 +25,24 @@ void Backend::refresh() {
     } else if (m_state == QStringLiteral("loading") && YueDictation::serverProcessAlive()) {
         state = QStringLiteral("loading");
     }
-    if (state == m_state && detail == m_detail && last == m_last)
+    const QVariantList history = YueLibrary::recentVariant();
+    const int hotkey = YueLibrary::hotkey();
+    const QString hotkeyName = YueLibrary::hotkeyName(hotkey);
+    const QString cacheDir = YuePaths::cacheDir();
+    const double used = static_cast<double>(YueLibrary::cacheBytes()) / (1024.0 * 1024.0);
+    const int limit = YueLibrary::cacheLimitMb();
+    if (state == m_state && detail == m_detail && last == m_last && history == m_history && hotkey == m_hotkey
+        && cacheDir == m_cacheDir && qAbs(used - m_cacheUsedMb) < 0.05 && limit == m_cacheLimitMb)
         return;
     m_state = state;
     m_detail = detail;
     m_last = last;
+    m_history = history;
+    m_hotkey = hotkey;
+    m_hotkeyName = hotkeyName;
+    m_cacheDir = cacheDir;
+    m_cacheUsedMb = used;
+    m_cacheLimitMb = limit;
     emit changed();
 }
 
@@ -50,4 +68,44 @@ void Backend::primaryAction() {
     m_state = QStringLiteral("loading");
     m_detail.clear();
     emit changed();
+}
+
+bool Backend::setHotkey(int code) {
+    if (!YueLibrary::setHotkey(code))
+        return false;
+    refresh();
+    return true;
+}
+
+int Backend::hotkeyFromQt(int qtKey) {
+    return YueLibrary::hotkeyFromQt(qtKey);
+}
+
+void Backend::setCacheLimitMb(int mb) {
+    YueLibrary::setCacheLimitMb(mb);
+    refresh();
+}
+
+void Backend::copyHistory(int index) {
+    const auto clips = YueLibrary::recent();
+    if (index < 0 || index >= clips.size())
+        return;
+    QProcess copy;
+    copy.start(QStringLiteral("wl-copy"), {});
+    if (!copy.waitForStarted(1000))
+        return;
+    copy.write(clips.at(index).text.toUtf8());
+    copy.closeWriteChannel();
+    copy.waitForFinished(1000);
+}
+
+void Backend::clearRecordings() {
+    YueLibrary::clearAudio();
+    refresh();
+}
+
+void Backend::requestQuit() {
+    m_stayResident = false;
+    emit changed();
+    emit quit();
 }

@@ -1,6 +1,7 @@
 #include "dictation.h"
 
 #include "asrtext.h"
+#include "library.h"
 #include "paths.h"
 
 #include <QDir>
@@ -411,6 +412,7 @@ int YueDictation::release(bool paste, QString *transcript) {
         return 0;
     }
     writeText(stateFile("last.txt"), text.toUtf8());
+    YueLibrary::remember(text, wav);
     if (transcript)
         *transcript = text;
     if (!paste) {

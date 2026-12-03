@@ -6,6 +6,7 @@
 #include "asrtext.h"
 #include "backend.h"
 #include "dictation.h"
+#include "library.h"
 #include "theme.h"
 #include "translator.h"
 
@@ -38,6 +39,59 @@ private slots:
         Backend backend;
         backend.primaryAction();
         QCOMPARE(backend.modelState(), QString("missing"));
+    }
+
+    void historyKeepsThreeAndPrunesAudio()
+    {
+        QTemporaryDir config;
+        QTemporaryDir cache;
+        QTemporaryDir library;
+        QVERIFY(config.isValid());
+        QVERIFY(cache.isValid());
+        QVERIFY(library.isValid());
+        qputenv("YUE_CONFIG", config.path().toUtf8());
+        qputenv("YUE_CACHE", cache.path().toUtf8());
+        qputenv("YUE_LIBRARY", library.path().toUtf8());
+
+        const QString wav = library.path() + "/src.wav";
+        QFile source(wav);
+        QVERIFY(source.open(QIODevice::WriteOnly));
+        QCOMPARE(source.write(QByteArray(1000, 'a')), 1000);
+        source.close();
+
+        YueLibrary::remember("one", wav);
+        YueLibrary::remember("two", wav);
+        YueLibrary::remember("three", wav);
+        YueLibrary::remember("four", wav);
+        const auto clips = YueLibrary::recent();
+        QCOMPARE(clips.size(), 3);
+        QCOMPARE(clips.at(0).text, QString("four"));
+        QCOMPARE(clips.at(2).text, QString("two"));
+
+        YueLibrary::pruneTo(1500);
+        QVERIFY(YueLibrary::cacheBytes() <= 1500);
+        QVERIFY(QFile::exists(YueLibrary::recent().at(0).audio));
+
+        YueLibrary::clearAudio();
+        QCOMPARE(YueLibrary::cacheBytes(), static_cast<qint64>(0));
+        QCOMPARE(YueLibrary::recent().at(0).text, QString("four"));
+        QVERIFY(YueLibrary::recent().at(0).audio.isEmpty());
+
+        QVERIFY(!YueLibrary::setHotkey(108));
+        QVERIFY(!YueLibrary::setHotkey(50));
+        QCOMPARE(YueLibrary::hotkey(), 64);
+        QVERIFY(YueLibrary::setHotkey(105));
+        QCOMPARE(YueLibrary::hotkey(), 105);
+        QCOMPARE(YueLibrary::hotkeyName(), QString("Right Ctrl"));
+        QCOMPARE(YueLibrary::hotkeyFromQt(0x01000030), 67);
+        QCOMPARE(YueLibrary::hotkeyFromQt(0x0100003b), 96);
+        QFile hotkey(config.path() + "/hotkey");
+        QVERIFY(hotkey.open(QIODevice::ReadOnly));
+        QCOMPARE(hotkey.readAll().trimmed(), QByteArray("105"));
+
+        qunsetenv("YUE_CONFIG");
+        qunsetenv("YUE_CACHE");
+        qunsetenv("YUE_LIBRARY");
     }
 
     void themeFallsBack()

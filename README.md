@@ -1,10 +1,10 @@
 # Yue
 
-Hold Left Alt to type Cantonese into the focused window.
+Hold a key to type Cantonese into the focused window. Left Alt is the default.
 
-![Yue, with the model running](docs/screenshot.png)
+![Yue dashboard, with three transcripts and the record key](docs/screenshot.png)
 
-Yue records while Left Alt is held, transcribes with a local
+Yue records while the chosen key is held, transcribes with a local
 [Koelony Qwen3-ASR Cantonese](https://huggingface.co/koelony/Qwen3-ASR-1.7B-Cantonese-HK-GGUF)
 model, and pastes Traditional Chinese into the window that was focused when
 the hold began. English words stay in English. Right Alt is left for
@@ -15,12 +15,19 @@ you speak, then shows that it is transcribing until the text is pasted.
 
 ## Shortcuts
 
+The icon in the bar opens the dashboard. It keeps the last three transcripts
+for copying, chooses the record key, and shows where recordings are stored.
+The default folder is `~/.cache/yue/clips`. When that folder passes the limit
+you set, the oldest audio files are deleted. The three lines of text stay.
+
+Right Alt, Shift, and Super cannot be the record key.
+
 | Key | Action |
 | --- | --- |
-| Left Alt | Hold to speak, let go to type |
+| Left Alt | Hold to speak, let go to type. Change it in the window |
 | Space | Load or unload the model |
 | ? | Show the shortcut overlay |
-| Q | Quit the window |
+| Q | Quit Yue. Closing the window leaves the icon in the bar |
 
 ## Install
 
@@ -47,8 +54,9 @@ yue asr start
 yue status
 ```
 
-Copy `share/hypr.lua` into `~/.config/hypr/bindings.lua`. It listens for a
-lone Left Alt on the raw key stream, so Left Alt chords keep working.
+Copy `share/hypr.lua` into `~/.config/hypr/bindings.lua`. It listens for the
+key named in `~/.config/yue/hotkey` on the raw key stream, so chords keep
+working. Left Alt is used when that file is missing.
 
 ## Commands
 
@@ -67,4 +75,5 @@ instead of typing it.
 ## 粵語
 
 按住左邊 Alt 講，放手打入嗰陣聚焦嘅視窗。條琥珀色小條會跟住聲浪。右邊 Alt
-仍然係 Superwhisper。模型檔太大，唔會放上 GitHub；`share/fetch-model` 會下載。
+仍然係 Superwhisper。右上角圖示開個面板，可以抄最近三句、改錄音鍵，同埋設定
+錄音檔最多佔幾多空間。模型檔太大，唔會放上 GitHub；`share/fetch-model` 會下載。
