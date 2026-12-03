@@ -73,6 +73,26 @@ QString Theme::readAccent(const QString &path) {
     return "#FFD60A";
 }
 
+bool Theme::readDark(const QString &path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return true;
+    const QString text = QString::fromUtf8(file.readAll());
+    const QRegularExpression mode(R"re(^\s*mode\s*=\s*["'](dark|light)["'])re", QRegularExpression::MultilineOption);
+    const auto match = mode.match(text);
+    if (match.hasMatch())
+        return match.captured(1) == QLatin1String("dark");
+    const QRegularExpression background(R"re(^\s*background\s*=\s*["'](#[0-9a-fA-F]{6})["'])re",
+                                        QRegularExpression::MultilineOption);
+    const auto bg = background.match(text);
+    if (!bg.hasMatch())
+        return true;
+    const QColor color(bg.captured(1));
+    auto linear = [](double v) { return v <= .04045 ? v / 12.92 : std::pow((v + .055) / 1.055, 2.4); };
+    const double luminance = .2126 * linear(color.redF()) + .7152 * linear(color.greenF()) + .0722 * linear(color.blueF());
+    return luminance <= .179;
+}
+
 // Black or white, whichever reads on the accent (WCAG relative luminance).
 QString Theme::accentForeground() const {
     const QColor c(m_accent);
@@ -100,9 +120,12 @@ void Theme::reload() {
         if (QFileInfo::exists(path))
             m_watcher.addPath(path);
 
-    const auto accent = readAccent(m_directory + "/theme/colors.toml");
-    if (accent != m_accent) {
+    const QString colors = m_directory + "/theme/colors.toml";
+    const auto accent = readAccent(colors);
+    const bool dark = readDark(colors);
+    if (accent != m_accent || dark != m_dark) {
         m_accent = accent;
+        m_dark = dark;
         emit changed();
     }
 }

@@ -88,6 +88,10 @@ private slots:
         QFile hotkey(config.path() + "/hotkey");
         QVERIFY(hotkey.open(QIODevice::ReadOnly));
         QCOMPARE(hotkey.readAll().trimmed(), QByteArray("105"));
+        QVERIFY(!YueLibrary::setIconStyle("red"));
+        QCOMPARE(YueLibrary::iconStyle(), QString("auto"));
+        QVERIFY(YueLibrary::setIconStyle("black"));
+        QCOMPARE(YueLibrary::iconStyle(), QString("black"));
 
         qunsetenv("YUE_CONFIG");
         qunsetenv("YUE_CACHE");
@@ -100,6 +104,7 @@ private slots:
         Theme theme(dir.path());
         QCOMPARE(theme.accent(), QString("#FFD60A"));
         QCOMPARE(theme.accentForeground(), QString("black"));
+        QVERIFY(theme.dark());
     }
 
     void themeReadsAccent()
@@ -114,6 +119,13 @@ private slots:
         Theme theme(dir.path());
         QCOMPARE(theme.accent(), QString("#112233"));
         QCOMPARE(theme.accentForeground(), QString("white"));
+        QVERIFY(theme.dark());
+
+        QVERIFY(colors.open(QIODevice::WriteOnly | QIODevice::Append));
+        colors.write("mode = \"light\"\n");
+        colors.close();
+        Theme light(dir.path());
+        QVERIFY(!light.dark());
     }
 
     void themeFollowsHyprlandRounding()

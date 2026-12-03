@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Yue
+Name=CantonWhisper
 Comment=Cantonese dictation
 Exec=yue open --background
 Icon=yue

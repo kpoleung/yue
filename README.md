@@ -1,10 +1,10 @@
-# Yue
+# CantonWhisper
 
 Hold a key to type Cantonese into the focused window. Left Alt is the default.
 
-![Yue dashboard, with three transcripts and the record key](docs/screenshot.png)
+![CantonWhisper dashboard, with three transcripts and the record key](docs/screenshot.png)
 
-Yue records while the chosen key is held, transcribes with a local
+CantonWhisper records while the chosen key is held, transcribes with a local
 [Koelony Qwen3-ASR Cantonese](https://huggingface.co/koelony/Qwen3-ASR-1.7B-Cantonese-HK-GGUF)
 model, and pastes Traditional Chinese into the window that was focused when
 the hold began. English words stay in English. Right Alt is left for
@@ -27,7 +27,16 @@ Right Alt, Shift, and Super cannot be the record key.
 | Left Alt | Hold to speak, let go to type. Change it in the window |
 | Space | Load or unload the model |
 | ? | Show the shortcut overlay |
-| Q | Quit Yue. Closing the window leaves the icon in the bar |
+| Q | Quit CantonWhisper. Closing the window leaves the icon in the bar |
+
+The Hong Kong bauhinia icon is used under the Flaticon free license, which
+requires attribution. It is marked in the window:
+
+Hong Kong icon from Flaticon, https://www.flaticon.com/free-icon/hong-kong_16317220
+
+The white glyph is for a dark desktop and the black glyph is for a light one.
+Follow the desktop, or pick white or black in the window. The same 128 px
+artwork is scaled down for the tray and the launcher.
 
 ## Install
 
@@ -38,7 +47,7 @@ install -Dm755 build/yue ~/.local/bin/yue
 install -Dm755 share/indicator ~/.local/lib/yue/indicator
 ```
 
-`./bin/install` builds an Arch package with `makepkg -fsi` and adds Yue to
+`./bin/install` builds an Arch package with `makepkg -fsi` and adds CantonWhisper to
 the launcher. The weights are not in the package. Fetch them once:
 
 ```sh

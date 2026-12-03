@@ -29,5 +29,11 @@
   "%1 — Speak, then let go": "%1 — Tal, og slip",
   "Space — Load or unload the model": "Mellemrum — Indlæs eller fjern modellen",
   "? — Show shortcuts": "? — Vis genveje",
-  "Q — Quit": "Q — Afslut"
+  "Q — Quit": "Q — Afslut",
+  "Icon": "Ikon",
+  "Follow the desktop": "Følg skrivebordet",
+  "White": "Hvid",
+  "Black": "Sort",
+  "White is for a dark desktop. Black is for a light one. Follow the desktop switches with the Omarchy theme.": "Hvid er til et mørkt skrivebord. Sort er til et lyst. Følg skrivebordet skifter med Omarchy-temaet.",
+  "Hong Kong icon from Flaticon": "Hongkong-ikon fra Flaticon"
 }

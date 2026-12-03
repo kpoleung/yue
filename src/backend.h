@@ -17,6 +17,8 @@ class Backend : public QObject {
     Q_PROPERTY(double cacheUsedMb READ cacheUsedMb NOTIFY changed)
     Q_PROPERTY(int cacheLimitMb READ cacheLimitMb NOTIFY changed)
     Q_PROPERTY(bool stayResident READ stayResident NOTIFY changed)
+    Q_PROPERTY(QString iconStyle READ iconStyle NOTIFY changed)
+    Q_PROPERTY(bool iconWhite READ iconWhite NOTIFY changed)
 
 public:
     explicit Backend(QObject *parent = nullptr);
@@ -31,6 +33,10 @@ public:
     double cacheUsedMb() const { return m_cacheUsedMb; }
     int cacheLimitMb() const { return m_cacheLimitMb; }
     bool stayResident() const { return m_stayResident; }
+    QString iconStyle() const { return m_iconStyle; }
+    bool iconWhite() const { return m_iconWhite; }
+
+    void setDarkDesktop(bool dark);
 
     Q_INVOKABLE void primaryAction();
     Q_INVOKABLE void refresh();
@@ -40,6 +46,7 @@ public:
     Q_INVOKABLE void copyHistory(int index);
     Q_INVOKABLE void clearRecordings();
     Q_INVOKABLE void requestQuit();
+    Q_INVOKABLE bool setIconStyle(const QString &style);
 
 signals:
     void changed();
@@ -56,5 +63,8 @@ private:
     double m_cacheUsedMb = 0;
     int m_cacheLimitMb = 100;
     bool m_stayResident = true;
+    bool m_darkDesktop = true;
+    QString m_iconStyle = QStringLiteral("auto");
+    bool m_iconWhite = true;
     QTimer m_timer;
 };

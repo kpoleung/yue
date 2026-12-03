@@ -120,6 +120,22 @@ QString YueLibrary::hotkeyName(int code) {
     return QStringLiteral("Left Alt");
 }
 
+QString YueLibrary::iconStyle() {
+    const QString style = readSettings().value("iconStyle").toString();
+    if (style == QLatin1String("white") || style == QLatin1String("black") || style == QLatin1String("auto"))
+        return style;
+    return QStringLiteral("auto");
+}
+
+bool YueLibrary::setIconStyle(const QString &style) {
+    if (style != QLatin1String("white") && style != QLatin1String("black") && style != QLatin1String("auto"))
+        return false;
+    QJsonObject object = readSettings();
+    object.insert("iconStyle", style);
+    writeSettings(object);
+    return true;
+}
+
 int YueLibrary::hotkey() {
     const int fromSettings = readSettings().value("hotkey").toInt();
     if (hotkeyAllowed(fromSettings))

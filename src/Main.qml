@@ -10,7 +10,7 @@ ApplicationWindow {
     minimumWidth: 480
     minimumHeight: 640
     visible: !startHidden
-    title: "Yue"
+    title: "CantonWhisper"
     color: "#0e0e10"
 
     Material.theme: Material.Dark
@@ -99,11 +99,70 @@ ApplicationWindow {
                         color: theme.accent
                     }
 
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 12
+                        Image {
+                            Layout.preferredWidth: 40
+                            Layout.preferredHeight: 40
+                            source: backend.iconWhite ? "qrc:/icons/hongkong-white.png" : "qrc:/icons/hongkong-black.png"
+                            sourceSize.width: 80
+                            sourceSize.height: 80
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            mipmap: true
+                        }
+                        Label {
+                            text: "CantonWhisper"
+                            color: "white"
+                            font.pixelSize: 28
+                            font.bold: true
+                        }
+                    }
+
+                    Label { text: qsTr("Icon"); color: "#9a9aa3"; font.pixelSize: 12 }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Button {
+                            text: qsTr("Follow the desktop")
+                            highlighted: backend.iconStyle === "auto"
+                            Material.roundedScale: theme.radius
+                            onClicked: backend.setIconStyle("auto")
+                        }
+                        Button {
+                            text: qsTr("White")
+                            highlighted: backend.iconStyle === "white"
+                            Material.roundedScale: theme.radius
+                            onClicked: backend.setIconStyle("white")
+                        }
+                        Button {
+                            text: qsTr("Black")
+                            highlighted: backend.iconStyle === "black"
+                            Material.roundedScale: theme.radius
+                            onClicked: backend.setIconStyle("black")
+                        }
+                    }
                     Label {
-                        text: "Yue"
-                        color: "white"
-                        font.pixelSize: 32
-                        font.bold: true
+                        Layout.fillWidth: true
+                        text: qsTr("White is for a dark desktop. Black is for a light one. Follow the desktop switches with the Omarchy theme.")
+                        wrapMode: Text.WordWrap
+                        color: "#9a9aa3"
+                        font.pixelSize: 12
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("Hong Kong icon from Flaticon")
+                        wrapMode: Text.WordWrap
+                        color: "#d7d7dc"
+                        font.pixelSize: 13
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        text: "https://www.flaticon.com/free-icon/hong-kong_16317220"
+                        wrapMode: Text.WrapAnywhere
+                        color: theme.accent
+                        font.pixelSize: 13
                     }
 
                     Label {

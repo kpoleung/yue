@@ -16,6 +16,9 @@ struct YueClip {
 // a single evdev+8 keycode, so a change applies on the next press.
 class YueLibrary {
 public:
+    static QString iconStyle();
+    static bool setIconStyle(const QString &style);
+
     static int hotkey();
     static QString hotkeyName(int code = -1);
     static bool hotkeyAllowed(int code);

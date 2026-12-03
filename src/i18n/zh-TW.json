@@ -29,5 +29,11 @@
   "%1 — Speak, then let go": "%1 — 按住說話，放開打字",
   "Space — Load or unload the model": "空白鍵 — 載入或卸載模型",
   "? — Show shortcuts": "? — 顯示快捷鍵",
-  "Q — Quit": "Q — 結束"
+  "Q — Quit": "Q — 結束",
+  "Icon": "圖示",
+  "Follow the desktop": "跟住桌面",
+  "White": "白色",
+  "Black": "黑色",
+  "White is for a dark desktop. Black is for a light one. Follow the desktop switches with the Omarchy theme.": "深色桌面用白色，淺色桌面用黑色。跟住桌面會隨 Omarchy 主題轉換。",
+  "Hong Kong icon from Flaticon": "香港圖示來自 Flaticon"
 }

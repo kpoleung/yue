@@ -1,7 +1,7 @@
 pkgname=yue
 pkgver=0.2.0
 pkgrel=1
-pkgdesc='Hold a key to type Cantonese into the focused window'
+pkgdesc='CantonWhisper: hold a key to type Cantonese into the focused window'
 arch=('x86_64' 'aarch64')
 license=('MIT')
 depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'xdg-desktop-portal' 'ffmpeg' 'curl' 'python' 'gtk4' 'gtk4-layer-shell' 'wl-clipboard' 'wtype' 'pipewire')
@@ -20,7 +20,8 @@ package() {
   install -Dm755 share/indicator "$pkgdir/usr/lib/yue/indicator"
   install -Dm755 share/fetch-model "$pkgdir/usr/lib/yue/fetch-model"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-  install -Dm644 "$startdir/yue.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/yue.svg"
+  install -Dm644 ../share/icons/hongkong-white.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/yue.png"
+  install -Dm644 ../share/icons/hongkong-black.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/yue-black.png"
   install -Dm644 "$startdir/yue.desktop" "$pkgdir/usr/share/applications/yue.desktop"
   install -Dm644 share/hypr.lua "$pkgdir/usr/share/yue/hypr.lua"
   install -Dm644 "$startdir/yue-autostart.desktop" "$pkgdir/etc/xdg/autostart/yue.desktop"

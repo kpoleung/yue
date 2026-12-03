@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Yue
-Name[zh_TW]=粵語聽寫
-Name[da]=Yue
+Name=CantonWhisper
+Name[zh_TW]=CantonWhisper
+Name[da]=CantonWhisper
 Comment=Hold Left Alt to type Cantonese into the focused window
 Comment[zh_TW]=按住左 Alt，把粵語打進目前的視窗
 Comment[da]=Hold venstre Alt nede for at skrive kantonesisk i det fokuserede vindue

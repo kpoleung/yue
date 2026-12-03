@@ -31,8 +31,11 @@ void Backend::refresh() {
     const QString cacheDir = YuePaths::cacheDir();
     const double used = static_cast<double>(YueLibrary::cacheBytes()) / (1024.0 * 1024.0);
     const int limit = YueLibrary::cacheLimitMb();
+    const QString iconStyle = YueLibrary::iconStyle();
+    const bool iconWhite = iconStyle == QLatin1String("white") || (iconStyle == QLatin1String("auto") && m_darkDesktop);
     if (state == m_state && detail == m_detail && last == m_last && history == m_history && hotkey == m_hotkey
-        && cacheDir == m_cacheDir && qAbs(used - m_cacheUsedMb) < 0.05 && limit == m_cacheLimitMb)
+        && cacheDir == m_cacheDir && qAbs(used - m_cacheUsedMb) < 0.05 && limit == m_cacheLimitMb
+        && iconStyle == m_iconStyle && iconWhite == m_iconWhite)
         return;
     m_state = state;
     m_detail = detail;
@@ -43,7 +46,23 @@ void Backend::refresh() {
     m_cacheDir = cacheDir;
     m_cacheUsedMb = used;
     m_cacheLimitMb = limit;
+    m_iconStyle = iconStyle;
+    m_iconWhite = iconWhite;
     emit changed();
+}
+
+void Backend::setDarkDesktop(bool dark) {
+    if (m_darkDesktop == dark)
+        return;
+    m_darkDesktop = dark;
+    refresh();
+}
+
+bool Backend::setIconStyle(const QString &style) {
+    if (!YueLibrary::setIconStyle(style))
+        return false;
+    refresh();
+    return true;
 }
 
 void Backend::primaryAction() {

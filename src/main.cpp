@@ -10,7 +10,6 @@
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QMenu>
-#include <QPainter>
 #include <QPixmap>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -105,33 +104,36 @@ int main(int argc, char *argv[]) {
 
     QApplication app(argc, argv);
     app.setApplicationName("yue");
+    app.setApplicationDisplayName("CantonWhisper");
     app.setApplicationVersion("0.2.0");
     app.setDesktopFileName("yue");
     app.setQuitOnLastWindowClosed(false);
     QQuickStyle::setStyle("Material");
 
-    QPixmap pixmap(64, 64);
-    pixmap.fill(Qt::transparent);
-    QPainter painter(&pixmap);
-    painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(Qt::NoPen);
-    painter.setBrush(QColor(QStringLiteral("#FFD60A")));
-    painter.drawRoundedRect(QRectF(1, 1, 62, 62), 14, 14);
-    painter.setBrush(QColor(QStringLiteral("#1a1a1a")));
-    const qreal barHeights[5] = {16, 28, 40, 24, 18};
-    for (int i = 0; i < 5; ++i) {
-        const qreal height = barHeights[i];
-        painter.drawRoundedRect(QRectF(12 + i * 9, 32 - height / 2, 5, height), 2, 2);
-    }
-    painter.end();
-    const QIcon icon(pixmap);
-    app.setWindowIcon(icon);
+    auto hongKongIcon = [](bool white) {
+        const QImage source(white ? QStringLiteral(":/icons/hongkong-white.png")
+                                  : QStringLiteral(":/icons/hongkong-black.png"));
+        const qreal dpr = qApp->devicePixelRatio();
+        QIcon icon;
+        for (int size : {16, 22, 24, 32, 48, 64, 128}) {
+            const int physical = qMin(source.width(), qRound(size * dpr));
+            QPixmap pixmap = QPixmap::fromImage(
+                source.scaled(physical, physical, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+            pixmap.setDevicePixelRatio(dpr);
+            icon.addPixmap(pixmap);
+        }
+        return icon;
+    };
 
     YueLibrary::syncHotkeyFile();
     Translator translator;
     app.installTranslator(&translator);
     Theme theme;
     Backend backend;
+    backend.setDarkDesktop(theme.dark());
+    QObject::connect(&theme, &Theme::changed, &backend, [&backend, &theme] { backend.setDarkDesktop(theme.dark()); });
+    QIcon icon = hongKongIcon(backend.iconWhite());
+    app.setWindowIcon(icon);
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
@@ -151,9 +153,13 @@ int main(int argc, char *argv[]) {
     };
 
     QSystemTrayIcon tray(icon);
-    tray.setToolTip(QStringLiteral("Yue — %1").arg(backend.hotkeyName()));
-    QObject::connect(&backend, &Backend::changed, &tray, [&tray, &backend] {
-        tray.setToolTip(QStringLiteral("Yue — %1").arg(backend.hotkeyName()));
+    tray.setToolTip(QStringLiteral("CantonWhisper — %1").arg(backend.hotkeyName()));
+    QObject::connect(&backend, &Backend::changed, &tray, [&tray, &backend, &app, &window, hongKongIcon] {
+        const QIcon next = hongKongIcon(backend.iconWhite());
+        tray.setIcon(next);
+        app.setWindowIcon(next);
+        window->setIcon(next);
+        tray.setToolTip(QStringLiteral("CantonWhisper — %1").arg(backend.hotkeyName()));
     });
     QMenu menu;
     QObject::connect(menu.addAction(QStringLiteral("Open")), &QAction::triggered, &app, showWindow);
